@@ -1,0 +1,194 @@
+{
+  "title": "คำอธิบายโครงสร้าง JSON และหน้าที่ของทุกโหนด — โปรเจกต์คัดแยกใบเสร็จ บริษัท ทิวาห์ จำกัด",
+  "status": "TEMPLATE_RECONSTRUCTED_FROM_VERIFIED_RECORDS",
+  "important_note_for_beginners": "ใน n8n ไม่ต้องเซฟไฟล์ .json แยกทีละโหนด แต่ไฟล์ Workflow .json เพียง 1 ไฟล์จะรวมทุกโหนด การเชื่อมต่อ และโค้ด JavaScript เอาไว้ทั้งหมด (โดยไม่รวม API Key/รหัสผ่าน) ไฟล์นี้จัดทำขึ้นเพื่ออธิบายว่าข้อมูล JSON ไหลผ่านแต่ละโหนดอย่างไรเพื่อให้ AI ตัวที่สองตรวจสอบได้ง่าย",
+  "verified_drive_sheets": {
+    "latest_sheet_folder": "TestN8N",
+    "latest_sheet_name": "n8n_Expense_Tracker (tab: Expenses, 22 columns A1:V1)",
+    "columns_22": [
+      "fiscal_year",
+      "accounting_month",
+      "date",
+      "doc_no",
+      "receipt_format",
+      "doc_title",
+      "seller_name",
+      "seller_tax_id",
+      "buyer_name",
+      "buyer_tax_id",
+      "expense_category",
+      "items_summary",
+      "subtotal",
+      "discount",
+      "net_before_vat",
+      "vat_mode",
+      "vat",
+      "total",
+      "payment_method",
+      "vat_claim_status",
+      "notes",
+      "recorded_at"
+    ],
+    "earlier_sheet_note": "พบไฟล์ชื่อเดียวกันอีก 1 ไฟล์ในโฟลเดอร์ N8N มี 10 คอลัมน์ (date, shop_name, items_summary, total, expected_amount, payment_method, need_review, review_reasons, suspicious_notes, recorded_at)"
+  },
+  "google_drive_folders": {
+    "group_A": "A_FullTax_PP30 (ใบกำกับภาษีเต็มรูป)",
+    "group_B": "B_ExpenseOnly_POS (ใบอย่างย่อ/POS หรือไม่มี VAT)",
+    "group_C": "C_ActionNeeded (บิลที่ต้องติดตามแก้ไข/ตรวจ 50 ทวิ)"
+  },
+  "workflow_files_in_repo": [
+    {
+      "file": "workflows/tivah_receipt_sorting_workflow_template.json",
+      "role": "ไฟล์ Workflow แม่แบบของ n8n (Import เข้า n8n ได้ และให้ AI ตัวที่สองตรวจโครงสร้างทั้ง 13+4 โหนด)"
+    },
+    {
+      "file": "docs/n8n_node_json_reference.json",
+      "role": "คู่มืออธิบายโครงสร้าง JSON ที่รับ-ส่งในแต่ละโหนด พร้อมจุดที่ยังไม่ยืนยัน"
+    },
+    {
+      "file": "test-data/tivah_mock_receipts_10.html",
+      "role": "ไฟล์ใบเสร็จจำลอง 10 ใบ (สร้างใหม่สำหรับทดสอบระบบเท่านั้น ไม่ใช่เอกสารภาษีจริง)"
+    }
+  ],
+  "nodes_reference": [
+    {
+      "node_name": "01 Receipt Form",
+      "n8n_type": "n8n-nodes-base.formTrigger",
+      "needs_separate_json_file": false,
+      "data_role": "จุดเริ่มต้น รับไฟล์ภาพใบเสร็จและข้อมูลจากฟอร์มเป็น JSON + Binary",
+      "sample_output_json": {
+        "mode": "upload_receipt",
+        "expense_category": "อุปกรณ์สำนักงาน",
+        "payment_method": "โอนเงินบริษัท",
+        "fiscal_year": "2026",
+        "accounting_month": "2026-12"
+      },
+      "status": "verified_name_from_history"
+    },
+    {
+      "node_name": "00 Route by Mode",
+      "n8n_type": "n8n-nodes-base.if",
+      "needs_separate_json_file": false,
+      "data_role": "แยกเส้นทางระหว่างอัปโหลดใบเสร็จ (True -> 02) และ Export รายงาน Excel (False -> E1)",
+      "status": "template_addition_to_separate_routes"
+    },
+    {
+      "node_name": "02 Analyze Receipt Image",
+      "n8n_type": "n8n-nodes-base.httpRequest (placeholder)",
+      "needs_separate_json_file": false,
+      "data_role": "ส่งภาพใบเสร็จให้ AI Vision API ด้วย Prompt ภาษาไทย เพื่อให้ตอบกลับเป็น JSON Schema มาตรฐาน",
+      "ai_vision_output_schema_example": {
+        "doc_title": "ใบเสร็จรับเงิน/ใบกำกับภาษี",
+        "receipt_format": "full_tax",
+        "doc_no": "INV-2026-0001",
+        "date_raw": "2569-12-20",
+        "seller_name": "บริษัท ตัวอย่างเครื่องเขียน จำกัด",
+        "seller_tax_id": "0000000000101",
+        "buyer_name": "บริษัท ทิวาห์ จำกัด",
+        "buyer_tax_id": "0000000000999",
+        "items_summary": "กระดาษ A4 2 กล่อง",
+        "subtotal": 1000,
+        "discount": 0,
+        "net_before_vat": 1000,
+        "vat_mode": "excluded",
+        "vat": 70,
+        "total": 1070,
+        "wht_candidate": false,
+        "issues": []
+      },
+      "status": "unconfirmed_provider_and_model"
+    },
+    {
+      "node_name": "03 Parse Receipt JSON",
+      "n8n_type": "n8n-nodes-base.code",
+      "needs_separate_json_file": false,
+      "data_role": "JavaScript แกะข้อความ JSON จากผลลัพธ์ AI (ตัด ```json) ให้กลายเป็น JSON Object พร้อมดัก parse_error",
+      "status": "verified_name_and_role_from_history"
+    },
+    {
+      "node_name": "04 Format Accounting Data",
+      "n8n_type": "n8n-nodes-base.code",
+      "needs_separate_json_file": false,
+      "data_role": "แปลง พ.ศ. -> ค.ศ., คำนวณ/ตรวจ VAT (included/excluded/no_vat), จัดกลุ่ม A/B/C, สร้าง unique_key และ drive_filename",
+      "status": "verified_name_and_role_from_history_exact_js_reconstructed"
+    },
+    {
+      "node_name": "05 Check Duplicate Sheet",
+      "n8n_type": "n8n-nodes-base.googleSheets",
+      "needs_separate_json_file": false,
+      "data_role": "ค้นหา unique_key ใน Google Sheets เพื่อป้องกันบันทึกใบเสร็จซ้ำ",
+      "gap_warning": "คอลัมน์ unique_key ยังไม่พบในหัวตารางจริง 22 คอลัมน์ของ TestN8N/n8n_Expense_Tracker",
+      "status": "verified_name_from_history"
+    },
+    {
+      "node_name": "06 Route Duplicate",
+      "n8n_type": "n8n-nodes-base.if",
+      "needs_separate_json_file": false,
+      "data_role": "ตรวจว่าพบข้อมูลซ้ำจากโหนด 05 หรือไม่ (True -> 07, False -> 08)",
+      "status": "verified_name_from_history"
+    },
+    {
+      "node_name": "07 Send Duplicate Alert",
+      "n8n_type": "n8n-nodes-base.gmail (placeholder)",
+      "needs_separate_json_file": false,
+      "data_role": "แจ้งเตือนเมื่อพบใบเสร็จซ้ำ",
+      "status": "unconfirmed_alert_channel"
+    },
+    {
+      "node_name": "08 Prepare Drive File",
+      "n8n_type": "n8n-nodes-base.code",
+      "needs_separate_json_file": false,
+      "data_role": "ดึงไฟล์รูปต้นฉบับ (binary) จากโหนด 01 มาเปลี่ยนชื่อตามมาตรฐาน drive_filename",
+      "status": "verified_name_and_role_from_history"
+    },
+    {
+      "node_name": "09 Upload Receipt to Drive",
+      "n8n_type": "n8n-nodes-base.googleDrive",
+      "needs_separate_json_file": false,
+      "data_role": "อัปโหลดไฟล์ไปยังโฟลเดอร์ตามกลุ่ม A_FullTax_PP30 / B_ExpenseOnly_POS / C_ActionNeeded",
+      "status": "verified_name_and_folders_from_history"
+    },
+    {
+      "node_name": "10 Save Expense Row",
+      "n8n_type": "n8n-nodes-base.googleSheets",
+      "needs_separate_json_file": false,
+      "data_role": "บันทึกแถวข้อมูลลงแท็บ Expenses (22 คอลัมน์)",
+      "status": "verified_name_from_history"
+    },
+    {
+      "node_name": "11 Send Success Alert",
+      "n8n_type": "n8n-nodes-base.gmail (placeholder)",
+      "needs_separate_json_file": false,
+      "data_role": "แจ้งเตือนเมื่อบันทึกข้อมูลและอัปโหลดไฟล์สำเร็จ",
+      "status": "unconfirmed_alert_channel"
+    },
+    {
+      "node_name": "12 Route Action Needed",
+      "n8n_type": "n8n-nodes-base.if",
+      "needs_separate_json_file": false,
+      "data_role": "ตรวจว่าใบเสร็จอยู่ในกลุ่ม C หรือไม่",
+      "status": "verified_name_and_role_from_history"
+    },
+    {
+      "node_name": "13 Email Action Needed Alert",
+      "n8n_type": "n8n-nodes-base.gmail",
+      "needs_separate_json_file": false,
+      "data_role": "ส่งอีเมลแจ้งฝ่ายบัญชีตรวจสอบใบเสร็จกลุ่ม C หรือรายการที่เข้าข่าย 50 ทวิ",
+      "status": "verified_name_and_role_from_history"
+    },
+    {
+      "node_name": "E1 Get Monthly Rows -> E4 Send Monthly Report Email",
+      "n8n_type": "googleSheets -> code -> convertToFile (xlsx) -> gmail",
+      "needs_separate_json_file": false,
+      "data_role": "เส้นทาง False สำหรับ Export รายงานประจำเดือนเป็นไฟล์ .xlsx ส่งทางอีเมล",
+      "status": "verified_concept_from_history_renumbered_for_uniqueness"
+    }
+  ],
+  "unconfirmed_items_for_ai_review": [
+    "ผู้ให้บริการ/โมเดล AI Vision ที่ใช้จริงในโหนด 02 และโครงสร้าง JSON response จริง",
+    "ช่องทางการแจ้งเตือนจริงในโหนด 07 และ 11 (Gmail, LINE OA หรือ Telegram)",
+    "สูตรสร้าง unique_key แบบยืนยันแล้ว (บทสนทนาระบุรหัสผู้เสียภาษี + เลขที่เอกสาร แต่ต้องกำหนด fallback กรณีบิลไม่มีเลขที่เอกสาร)",
+    "หัวตารางจริงใน TestN8N/n8n_Expense_Tracker มี 22 คอลัมน์ ไม่มีคอลัมน์ unique_key และ group_code — ควรเพิ่มใน Sheet หรือไม่",
+    "การใช้ไฟล์แนบ 50 ทวิ / เงื่อนไขตรวจสอบหัก ณ ที่จ่ายจริงตามข้อกำหนดทางบัญชีของบริษัท ทิวาห์ จำกัด"
+  ]
+}

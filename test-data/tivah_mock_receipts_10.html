@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ใบเสร็จจำลอง 10 ใบ สำหรับทดสอบ n8n (MOCK ONLY)</title>
+  <style>
+    body {
+      font-family: Tahoma, "Noto Sans Thai", "Sarabun", sans-serif;
+      background: #f4f6f9;
+      color: #1f2937;
+      margin: 0;
+      padding: 20px;
+      line-height: 1.5;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+    .warning-banner {
+      background: #fef2f2;
+      border: 2px solid #dc2626;
+      color: #991b1b;
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+    }
+    .warning-banner h1 { margin: 0 0 6px; font-size: 20px; }
+    .toolbar { margin: 12px 0 20px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    button {
+      background: #1d4ed8; color: #fff; border: none; padding: 9px 16px;
+      border-radius: 6px; cursor: pointer; font-size: 14px; font-family: inherit;
+    }
+    button:hover { background: #1e40af; }
+    table.summary {
+      width: 100%; border-collapse: collapse; background: #fff;
+      border-radius: 8px; overflow: hidden; margin-bottom: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08); font-size: 13px;
+    }
+    table.summary th, table.summary td {
+      padding: 9px 10px; border-bottom: 1px solid #e5e7eb; text-align: left;
+    }
+    table.summary th { background: #1f2937; color: #fff; }
+    .pill {
+      color: #fff; font-weight: bold; padding: 2px 8px; border-radius: 99px; font-size: 12px;
+    }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 20px;
+    }
+    .receipt-card {
+      position: relative; background: #fff; border: 1px solid #d1d5db;
+      border-radius: 8px; padding: 18px; box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+      page-break-inside: avoid; break-inside: avoid; overflow: hidden;
+    }
+    .mock-watermark {
+      position: absolute; top: 44%; left: 50%; transform: translate(-50%, -50%) rotate(-18deg);
+      font-size: 28px; font-weight: bold; color: rgba(220, 38, 38, 0.09);
+      pointer-events: none; white-space: nowrap; letter-spacing: 2px;
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .rid { font-size: 18px; font-weight: bold; color: #111827; }
+    .badge { color: #fff; font-size: 12px; padding: 3px 9px; border-radius: 4px; font-weight: bold; }
+    .receipt-card h3 { margin: 4px 0 12px; font-size: 16px; text-align: center; border-bottom: 1px dashed #9ca3af; padding-bottom: 8px; }
+    .meta-grid { font-size: 12.5px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin-bottom: 12px; }
+    .items-tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 10px; }
+    .items-tbl th, .items-tbl td { border-bottom: 1px solid #e5e7eb; padding: 5px 4px; }
+    .items-tbl th { background: #f9fafb; }
+    .totals { font-size: 13px; border-top: 1px dashed #9ca3af; padding-top: 8px; }
+    .totals > div { display: flex; justify-content: space-between; margin-bottom: 3px; }
+    .totals .grand { font-weight: bold; font-size: 15px; border-top: 2px solid #111827; padding-top: 5px; margin-top: 5px; }
+    .card-foot { margin-top: 12px; font-size: 12px; color: #374151; background: #f9fafb; padding: 8px 10px; border-radius: 6px; }
+    .test-note { margin-top: 4px; color: #1f2937; }
+    code { background: #eef2ff; color: #312e81; padding: 1px 4px; border-radius: 4px; font-size: 12px; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none; }
+      .grid { display: block; }
+      .receipt-card { margin-bottom: 18px; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="warning-banner">
+      <h1>ใบเสร็จจำลอง 10 ใบ (MOCK DATA) — สร้างใหม่สำหรับทดสอบ Workflow n8n เท่านั้น</h1>
+      <div><strong>ข้อควรทราบ:</strong> เอกสารนี้ไม่ใช่ใบเสร็จจริงและไม่ใช่ไฟล์เดิมจากแชทก่อนหน้า (ระบบจัดทำขึ้นใหม่ตามเงื่อนไขกลุ่ม A/B/C และกันบิลซ้ำ) เลขประจำตัวผู้เสียภาษีทั้งหมดเป็นเลขสมมติ <code>0000000000xxx</code> ห้ามนำไปใช้ยื่นภาษีจริง</div>
+    </div>
+
+    <div class="toolbar">
+      <button onclick="window.print()">พิมพ์ / บันทึกเป็น PDF</button>
+      <span>วิธีใช้ทดสอบ: กด <strong>Win + Shift + S</strong> แคปภาพใบเสร็จทีละใบ แล้วนำไปอัปโหลดที่โหนด <code>01 Receipt Form</code> ใน n8n (แนะนำอัปโหลด R01 ก่อนแล้วค่อยอัปโหลด R04 เพื่อทดสอบกันบิลซ้ำ)</span>
+    </div>
+
+    <table class="summary">
+      <thead>
+        <tr>
+          <th>รหัส</th><th>กลุ่ม</th><th>เลขที่เอกสาร</th><th>วันที่</th><th>ยอดสุทธิ</th><th>โฟลเดอร์/ผลลัพธ์คาดหวัง</th><th>กรณีทดสอบ</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>R01</strong></td>
+          <td><span class="pill" style="background:#1d6f42">A</span></td>
+          <td>INV-MOCK-2026-001</td>
+          <td>2026-12-05</td>
+          <td>2,140.00</td>
+          <td><code>A_FullTax_PP30</code></td>
+          <td>ใบกำกับภาษีเต็มรูปปกติ (VAT แยกนอก / ค.ศ.)</td>
+        </tr>
+        <tr>
+          <td><strong>R02</strong></td>
+          <td><span class="pill" style="background:#1d6f42">A</span></td>
+          <td>TAX-MOCK-69002</td>
+          <td>12/12/2569</td>
+          <td>1,070.00</td>
+          <td><code>A_FullTax_PP30</code></td>
+          <td>ใบกำกับภาษีเต็มรูป (ปี พ.ศ. 2569 + VAT รวมใน)</td>
+        </tr>
+        <tr>
+          <td><strong>R03</strong></td>
+          <td><span class="pill" style="background:#1d6f42">A</span></td>
+          <td>INV-MOCK-2026-003</td>
+          <td>2026-12-14</td>
+          <td>3,210.00</td>
+          <td><code>A_FullTax_PP30</code></td>
+          <td>ใบกำกับภาษีเต็มรูปมีส่วนลดก่อนคิด VAT</td>
+        </tr>
+        <tr>
+          <td><strong>R04</strong></td>
+          <td><span class="pill" style="background:#7b3fa0">A</span></td>
+          <td>INV-MOCK-2026-001</td>
+          <td>2026-12-05</td>
+          <td>2,140.00</td>
+          <td><code>DUPLICATE -> Alert 07</code></td>
+          <td>ข้อมูลเลขผู้เสียภาษีผู้ขาย + เลขที่เอกสารซ้ำกับ R01</td>
+        </tr>
+        <tr>
+          <td><strong>R05</strong></td>
+          <td><span class="pill" style="background:#1a5f8a">B</span></td>
+          <td>POS-MOCK-8801</td>
+          <td>2026-12-16</td>
+          <td>280.00</td>
+          <td><code>B_ExpenseOnly_POS</code></td>
+          <td>ใบกำกับภาษีอย่างย่อ ไม่มีชื่อผู้ซื้อ</td>
+        </tr>
+        <tr>
+          <td><strong>R06</strong></td>
+          <td><span class="pill" style="background:#1a5f8a">B</span></td>
+          <td>RC-MOCK-006</td>
+          <td>2026-12-18</td>
+          <td>1,500.00</td>
+          <td><code>B_ExpenseOnly_POS</code></td>
+          <td>บิลค่าสินค้า/วัสดุที่ไม่มี VAT (no_vat)</td>
+        </tr>
+        <tr>
+          <td><strong>R07</strong></td>
+          <td><span class="pill" style="background:#1a5f8a">B</span></td>
+          <td>CS-MOCK-007</td>
+          <td>2026-12-19</td>
+          <td>350.00</td>
+          <td><code>B_ExpenseOnly_POS</code></td>
+          <td>บิลเงินสดร้านค้ารายย่อย ไม่มีเลขผู้เสียภาษีครบ</td>
+        </tr>
+        <tr>
+          <td><strong>R08</strong></td>
+          <td><span class="pill" style="background:#b44318">C</span></td>
+          <td>ERR-MOCK-008</td>
+          <td>2026-12-20</td>
+          <td>1,050.00</td>
+          <td><code>C_ActionNeeded</code></td>
+          <td>ทดสอบดักจับ MATH_MISMATCH (1,000 + 70 != 1,050)</td>
+        </tr>
+        <tr>
+          <td><strong>R09</strong></td>
+          <td><span class="pill" style="background:#b44318">C</span></td>
+          <td>INC-MOCK-009</td>
+          <td>2026-12-21</td>
+          <td>1,284.00</td>
+          <td><code>C_ActionNeeded</code></td>
+          <td>ใบกำกับภาษีเต็มรูปแต่ขาดเลขผู้เสียภาษีผู้ซื้อ</td>
+        </tr>
+        <tr>
+          <td><strong>R10</strong></td>
+          <td><span class="pill" style="background:#b44318">C</span></td>
+          <td>SRV-MOCK-010</td>
+          <td>2026-12-22</td>
+          <td>10,000.00</td>
+          <td><code>C_ActionNeeded</code></td>
+          <td>ค่าบริการวิชาชีพ/ออกแบบ เข้าข่ายตรวจหัก ณ ที่จ่าย</td>
+        </tr></tbody>
+    </table>
+
+    <div class="grid">
+    <section class="receipt-card" style="border-top: 6px solid #1d6f42">
+      <div class="mock-watermark">MOCK / เอกสารจำลอง</div>
+      <div class="card-head">
+        <span class="rid">R01</span>
+        <span class="badge" style="background:#1d6f42">กลุ่ม A — ภาษีซื้อเต็มรูป</span>
+      </div>
+      <h3>ใบเสร็จรับเงิน / ใบกำกับภาษี (เต็มรูป)</h3>
+      <div class="meta-grid">
+        <div><strong>เลขที่เอกสาร:</strong> INV-MOCK-2026-001</div>
+        <div><strong>วันที่:</strong> 2026-12-05</div>
+        <div><strong>ผู้ขาย:</strong> บริษัท แอลฟา ออฟฟิศ ซัพพลาย จำกัด (สมมติ)</div>
+        <div><strong>เลขผู้เสียภาษีผู้ขาย:</strong> 0000000000101</div>
+        <div><strong>ผู้ซื้อ:</strong> บริษัท ทิวาห์ จำกัด (ผู้ซื้อจำลอง)</div>
+        <div><strong>เลขผู้เสียภาษีผู้ซื้อ:</strong> 0000000000999</div>
+      </div>
+      <table class="items-tbl">
+        <thead><tr><th>รายการ</th><th style="text-align:right">จำนวนเงิน (บาท)</th></tr></thead>
+        <tbody><tr><td>กระดาษถ่ายเอกสาร A4 (2 ลัง)</td><td style='text-align:right'>1,000.00</td></tr><tr><td>หมึกพิมพ์สีดำ (2 ตลับ)</td><td style='text-align:right'>1,000.00</td></tr></tbody>
+      </table>
+      <div class="totals">
+        <div><span>รวมเป็นเงิน (Subtotal)</span><span>2,000.00</span></div>
+        <div><span>ส่วนลด (Discount)</span><span>0.00</span></div>
+        <div><span>มูลค่าก่อน VAT (Net)</span><span>2,000.00</span></div>
+        <div><span>VAT 7% (แยกนอก / Excluded)</span><span>140.00</span></div>
+        <div class="grand"><span>ยอดสุทธิ (Total)</span><span>2,140.00 บาท</span></div>
+      </div>
+      <div class="card-foot">
+        <div><strong>ชำระโดย:</strong> โอนเงินบริษัท &nbsp;|&nbsp; <strong>ปลายทางคาดหวัง:</strong> <code>A_FullTax_PP30</code></div>
+        <div class="test-note"><strong>จุดประสงค์ทดสอบ:</strong> ทดสอบเส้นทางปกติเข้ากลุ่ม A</div>
+      </div>
+    </section>
+    <section class="receipt-card" style="border-top: 6px solid #1d6f42">
+      <div class="mock-watermark">MOCK / เอกสารจำลอง</div>
+      <div class="card-head">
+        <span class="rid">R02</span>
+        <span class="badge" style="background:#1d6f42">กลุ่ม A — ทดสอบแปลง พ.ศ.</span>
+      </div>
+      <h3>ใบกำกับภาษี / ใบเสร็จรับเงิน</h3>
+      <div class="meta-grid">
+        <div><strong>เลขที่เอกสาร:</strong> TAX-MOCK-69002</div>
+        <div><strong>วันที่:</strong> 12/12/2569</div>
+        <div><strong>ผู้ขาย:</strong> บริษัท เบต้า แพคเกจจิ้ง จำกัด (สมมติ)</div>
+        <div><strong>เลขผู้เสียภาษีผู้ขาย:</strong> 0000000000102</div>
+        <div><strong>ผู้ซื้อ:</strong> บริษัท ทิวาห์ จำกัด (ผู้ซื้อจำลอง)</div>
+        <div><strong>เลขผู้เสียภาษีผู้ซื้อ:</strong> 0000000000999</div>
+      </div>
+      <table class="items-tbl">
+        <thead><tr><th>รายการ</th><th style="text-align:right">จำนวนเงิน (บาท)</th></tr></thead>
+        <tbody><tr><td>กล่องพัสดุเบอร์ C (100 ใบ)</td><td style='text-align:right'>1,070.00</td></tr></tbody>
+      </table>
+      <div class="totals">
+        <div><span>รวมเป็นเงิน (Subtotal)</span><span>1,070.00</span></div>
+        <div><span>ส่วนลด (Discount)</span><span>0.00</span></div>
+        <div><span>มูลค่าก่อน VAT (Net)</span><span>1,000.00</span></div>
+        <div><span>VAT 7% (รวมใน / Included)</span><span>70.00</span></div>
+        <div class="grand"><span>ยอดสุทธิ (Total)</span><span>1,070.00 บาท</span></div>
+      </div>
+      <div class="card-foot">
+        <div><strong>ชำระโดย:</strong> โอนเงินบริษัท &nbsp;|&nbsp; <strong>ปลายทางคาดหวัง:</strong> <code>A_FullTax_PP30</code></div>
+        <div class="test-note"><strong>จุดประสงค์ทดสอบ:</strong> ทดสอบแปลง 2569 -> 2026 และถอด VAT รวมใน</div>
+      </div>
+    </section>
+    <section class="receipt-card" style="border-top: 6px solid #1d6f42">
+      <div class="mock-watermark">MOCK / เอกสารจำลอง</div>
+      <div class="card-head">
+        <span class="rid">R03</span>
+        <span class="badge" style="background:#1d6f42">กลุ่ม A — มีส่วนลดการค้า</span>
+      </div>
+      <h3>ใบเสร็จรับเงิน / ใบกำกับภาษี</h3>
+      <div class="meta-grid">
+        <div><strong>เลขที่เอกสาร:</strong> INV-MOCK-2026-003</div>
+        <div><strong>วันที่:</strong> 2026-12-14</div>
+        <div><strong>ผู้ขาย:</strong> หจก. แกมม่า ไอที เทค (สมมติ)</div>
+        <div><strong>เลขผู้เสียภาษีผู้ขาย:</strong> 0000000000103</div>
+        <div><strong>ผู้ซื้อ:</strong> บริษัท ทิวาห์ จำกัด (ผู้ซื้อจำลอง)</div>
+        <div><strong>เลขผู้เสียภาษีผู้ซื้อ:</strong> 0000000000999</div>
+      </div>
+      <table class="items-tbl">
+        <thead><tr><th>รายการ</th><th style="text-align:right">จำนวนเงิน (บาท)</th></tr></thead>
+        <tbody><tr><td>คีย์บอร์ดไร้สาย (2 ชุด)</td><td style='text-align:right'>2,500.00</td></tr><tr><td>เมาส์ไร้สาย (2 ตัว)</td><td style='text-align:right'>1,000.00</td></tr></tbody>
+      </table>
+      <div class="totals">
+        <div><span>รวมเป็นเงิน (Subtotal)</span><span>3,500.00</span></div>
+        <div><span>ส่วนลด (Discount)</span><span>500.00</span></div>
+        <div><span>มูลค่าก่อน VAT (Net)</span><span>3,000.00</span></div>
+        <div><span>VAT 7% (แยกนอก / Excluded)</span><span>210.00</span></div>
+        <div class="grand"><span>ยอดสุทธิ (Total)</span><span>3,210.00 บาท</span></div>
+      </div>
+      <div class="card-foot">
+        <div><strong>ชำระโดย:</strong> บัตรเครดิตบริษัท &nbsp;|&nbsp; <strong>ปลายทางคาดหวัง:</strong> <code>A_FullTax_PP30</code></div>
+        <div class="test-note"><strong>จุดประสงค์ทดสอบ:</strong> ทดสอบการคำนวณ subtotal - discount = net_before_vat</div>
+      </div>
+    </section>
+    <section class="receipt-card" style="border-top: 6px solid #7b3fa0">
+      <div class="mock-watermark">MOCK / เอกสารจำลอง</div>
+      <div class="card-head">
+        <span class="rid">R04</span>
+        <span class="badge" style="background:#7b3fa0">ทดสอบกันบิลซ้ำ (ซ้ำกับ R01)</span>
+      </div>
+      <h3>ใบเสร็จรับเงิน / ใบกำกับภาษี (สำเนาทดสอบซ้ำ)</h3>
+      <div class="meta-grid">
+        <div><strong>เลขที่เอกสาร:</strong> INV-MOCK-2026-001</div>
+        <div><strong>วันที่:</strong> 2026-12-05</div>
+        <div><strong>ผู้ขาย:</strong> บริษัท แอลฟา ออฟฟิศ ซัพพลาย จำกัด (สมมติ)</div>
+        <div><strong>เลขผู้เสียภาษีผู้ขาย:</strong> 0000000000101</div>
+        <div><strong>ผู้ซื้อ:</strong> บริษัท ทิวาห์ จำกัด (ผู้ซื้อจำลอง)</div>
+        <div><strong>เลขผู้เสียภาษีผู้ซื้อ:</strong> 0000000000999</div>
+      </div>
+      <table class="items-tbl">
+        <thead><tr><th>รายการ</th><th style="text-align:right">จำนวนเงิน (บาท)</th></tr></thead>
+        <tbody><tr><td>กระดาษถ่ายเอกสาร A4 (2 ลัง)</td><td style='text-align:right'>1,000.00</td></tr><tr><td>หมึกพิมพ์สีดำ (2 ตลับ)</td><td style='text-align:right'>1,000.00</td></tr></tbody>
+      </table>
+      <div class="totals">
+        <div><span>รวมเป็นเงิน (Subtotal)</span><span>2,000.00</span></div>
+        <div><span>ส่วนลด (Discount)</span><span>0.00</span></div>
+        <div><span>มูลค่าก่อน VAT (Net)</span><span>2,000.00</span></div>
+        <div><span>VAT 7% (แยกนอก / Excluded)</span><span>140.00</span></div>
+        <div class="grand"><span>ยอดสุทธิ (Total)</span><span>2,140.00 บาท</span></div>
+      </div>
+      <div class="card-foot">
+        <div><strong>ชำระโดย:</strong> โอนเงินบริษัท &nbsp;|&nbsp; <strong>ปลายทางคาดหวัง:</strong> <code>DUPLICATE -> Alert 07</code></div>
+        <div class="test-note"><strong>จุดประสงค์ทดสอบ:</strong> อัปโหลดหลัง R01 เพื่อทดสอบโหนด 05, 06, 07 (กันบิลซ้ำ)</div>
+      </div>
+    </section>
+    <section class="receipt-card" style="border-top: 6px solid #1a5f8a">
+      <div class="mock-watermark">MOCK / เอกสารจำลอง</div>
+      <div class="card-head">
+        <span class="rid">R05</span>
+        <span class="badge" style="background:#1a5f8a">กลุ่ม B — ใบอย่างย่อ POS</span>
+      </div>
+      <h3>ใบกำกับภาษีอย่างย่อ (POS)</h3>
+      <div class="meta-grid">
+        <div><strong>เลขที่เอกสาร:</strong> POS-MOCK-8801</div>
+        <div><strong>วันที่:</strong> 2026-12-16</div>
+        <div><strong>ผู้ขาย:</strong> ร้านกาแฟตัวอย่าง สาขา 1 (สมมติ)</div>
+        <div><strong>เลขผู้เสียภาษีผู้ขาย:</strong> 0000000000201</div>
+        <div><strong>ผู้ซื้อ:</strong> -</div>
+        <div><strong>เลขผู้เสียภาษีผู้ซื้อ:</strong> -</div>
+      </div>
+      <table class="items-tbl">
+        <thead><tr><th>รายการ</th><th style="text-align:right">จำนวนเงิน (บาท)</th></tr></thead>
+        <tbody><tr><td>อเมริกาโน่เย็น (รับรองลูกค้า) x2</td><td style='text-align:right'>130.00</td></tr><tr><td>เบเกอรี่ x2</td><td style='text-align:right'>150.00</td></tr></tbody>
+      </table>
+      <div class="totals">
+        <div><span>รวมเป็นเงิน (Subtotal)</span><span>280.00</span></div>
+        <div><span>ส่วนลด (Discount)</span><span>0.00</span></div>
+        <div><span>มูลค่าก่อน VAT (Net)</span><span>280.00</span></div>
+        <div><span>ไม่แยกภาษีมูลค่าเพิ่ม / POS</span><span>0.00</span></div>
+        <div class="grand"><span>ยอดสุทธิ (Total)</span><span>280.00 บาท</span></div>
+      </div>
+      <div class="card-foot">
+        <div><strong>ชำระโดย:</strong> เงินสดย่อย &nbsp;|&nbsp; <strong>ปลายทางคาดหวัง:</strong> <code>B_ExpenseOnly_POS</code></div>
+        <div class="test-note"><strong>จุดประสงค์ทดสอบ:</strong> ลงเป็นค่าใช้จ่ายอย่างเดียว ห้ามเคลมภาษีซื้อ</div>
+      </div>
+    </section>
+    <section class="receipt-card" style="border-top: 6px solid #1a5f8a">
+      <div class="mock-watermark">MOCK / เอกสารจำลอง</div>
+      <div class="card-head">
+        <span class="rid">R06</span>
+        <span class="badge" style="background:#1a5f8a">กลุ่ม B — ไม่มี VAT / ยกเว้น VAT</span>
+      </div>
+      <h3>ใบเสร็จรับเงิน (ไม่มี VAT)</h3>
+      <div class="meta-grid">
+        <div><strong>เลขที่เอกสาร:</strong> RC-MOCK-006</div>
+        <div><strong>วันที่:</strong> 2026-12-18</div>
+        <div><strong>ผู้ขาย:</strong> ฟาร์มตัวอย่างซัพพลาย (สมมติ)</div>
+        <div><strong>เลขผู้เสียภาษีผู้ขาย:</strong> 0000000000202</div>
+        <div><strong>ผู้ซื้อ:</strong> บริษัท ทิวาห์ จำกัด (ผู้ซื้อจำลอง)</div>
+        <div><strong>เลขผู้เสียภาษีผู้ซื้อ:</strong> 0000000000999</div>
+      </div>
+      <table class="items-tbl">
+        <thead><tr><th>รายการ</th><th style="text-align:right">จำนวนเงิน (บาท)</th></tr></thead>
+        <tbody><tr><td>วัตถุดิบเกษตรตัวอย่าง (ทดสอบ)</td><td style='text-align:right'>1,500.00</td></tr></tbody>
+      </table>
+      <div class="totals">
+        <div><span>รวมเป็นเงิน (Subtotal)</span><span>1,500.00</span></div>
+        <div><span>ส่วนลด (Discount)</span><span>0.00</span></div>
+        <div><span>มูลค่าก่อน VAT (Net)</span><span>1,500.00</span></div>
+        <div><span>ไม่มี VAT (No VAT)</span><span>0.00</span></div>
+        <div class="grand"><span>ยอดสุทธิ (Total)</span><span>1,500.00 บาท</span></div>
+      </div>
+      <div class="card-foot">
+        <div><strong>ชำระโดย:</strong> โอนเงินบริษัท &nbsp;|&nbsp; <strong>ปลายทางคาดหวัง:</strong> <code>B_ExpenseOnly_POS</code></div>
+        <div class="test-note"><strong>จุดประสงค์ทดสอบ:</strong> ทดสอบ vat_mode = no_vat</div>
+      </div>
+    </section>
+    <section class="receipt-card" style="border-top: 6px solid #1a5f8a">
+      <div class="mock-watermark">MOCK / เอกสารจำลอง</div>
+      <div class="card-head">
+        <span class="rid">R07</span>
+        <span class="badge" style="background:#1a5f8a">กลุ่ม B — บิลเงินสด</span>
+      </div>
+      <h3>บิลเงินสด (Cash Sale)</h3>
+      <div class="meta-grid">
+        <div><strong>เลขที่เอกสาร:</strong> CS-MOCK-007</div>
+        <div><strong>วันที่:</strong> 2026-12-19</div>
+        <div><strong>ผู้ขาย:</strong> ร้านซ่อมบำรุงตัวอย่าง (สมมติ)</div>
+        <div><strong>เลขผู้เสียภาษีผู้ขาย:</strong> -</div>
+        <div><strong>ผู้ซื้อ:</strong> -</div>
+        <div><strong>เลขผู้เสียภาษีผู้ซื้อ:</strong> -</div>
+      </div>
+      <table class="items-tbl">
+        <thead><tr><th>รายการ</th><th style="text-align:right">จำนวนเงิน (บาท)</th></tr></thead>
+        <tbody><tr><td>เทปกาวและสายรัด (ทดสอบ)</td><td style='text-align:right'>350.00</td></tr></tbody>
+      </table>
+      <div class="totals">
+        <div><span>รวมเป็นเงิน (Subtotal)</span><span>350.00</span></div>
+        <div><span>ส่วนลด (Discount)</span><span>0.00</span></div>
+        <div><span>มูลค่าก่อน VAT (Net)</span><span>350.00</span></div>
+        <div><span>ไม่มี VAT (No VAT)</span><span>0.00</span></div>
+        <div class="grand"><span>ยอดสุทธิ (Total)</span><span>350.00 บาท</span></div>
+      </div>
+      <div class="card-foot">
+        <div><strong>ชำระโดย:</strong> เงินสดย่อย &nbsp;|&nbsp; <strong>ปลายทางคาดหวัง:</strong> <code>B_ExpenseOnly_POS</code></div>
+        <div class="test-note"><strong>จุดประสงค์ทดสอบ:</strong> บันทึกค่าใช้จ่ายทั่วไปเข้ากลุ่ม B</div>
+      </div>
+    </section>
+    <section class="receipt-card" style="border-top: 6px solid #b44318">
+      <div class="mock-watermark">MOCK / เอกสารจำลอง</div>
+      <div class="card-head">
+        <span class="rid">R08</span>
+        <span class="badge" style="background:#b44318">กลุ่ม C — ยอดคำนวณไม่ตรง</span>
+      </div>
+      <h3>ใบเสร็จรับเงิน / ใบกำกับภาษี</h3>
+      <div class="meta-grid">
+        <div><strong>เลขที่เอกสาร:</strong> ERR-MOCK-008</div>
+        <div><strong>วันที่:</strong> 2026-12-20</div>
+        <div><strong>ผู้ขาย:</strong> บริษัท เดลต้า โลจิสติกส์ จำกัด (สมมติ)</div>
+        <div><strong>เลขผู้เสียภาษีผู้ขาย:</strong> 0000000000301</div>
+        <div><strong>ผู้ซื้อ:</strong> บริษัท ทิวาห์ จำกัด (ผู้ซื้อจำลอง)</div>
+        <div><strong>เลขผู้เสียภาษีผู้ซื้อ:</strong> 0000000000999</div>
+      </div>
+      <table class="items-tbl">
+        <thead><tr><th>รายการ</th><th style="text-align:right">จำนวนเงิน (บาท)</th></tr></thead>
+        <tbody><tr><td>ค่าขนส่งสินค้าตัวอย่าง</td><td style='text-align:right'>1,000.00</td></tr></tbody>
+      </table>
+      <div class="totals">
+        <div><span>รวมเป็นเงิน (Subtotal)</span><span>1,000.00</span></div>
+        <div><span>ส่วนลด (Discount)</span><span>0.00</span></div>
+        <div><span>มูลค่าก่อน VAT (Net)</span><span>1,000.00</span></div>
+        <div><span>VAT 7% (แยกนอก)</span><span>70.00</span></div>
+        <div class="grand"><span>ยอดสุทธิ (Total)</span><span>1,050.00 บาท</span></div>
+      </div>
+      <div class="card-foot">
+        <div><strong>ชำระโดย:</strong> โอนเงินบริษัท &nbsp;|&nbsp; <strong>ปลายทางคาดหวัง:</strong> <code>C_ActionNeeded</code></div>
+        <div class="test-note"><strong>จุดประสงค์ทดสอบ:</strong> จงใจใส่ Total ผิด (1,050 แทน 1,070) เพื่อทดสอบส่งกลุ่ม C</div>
+      </div>
+    </section>
+    <section class="receipt-card" style="border-top: 6px solid #b44318">
+      <div class="mock-watermark">MOCK / เอกสารจำลอง</div>
+      <div class="card-head">
+        <span class="rid">R09</span>
+        <span class="badge" style="background:#b44318">กลุ่ม C — ข้อมูลผู้ซื้อไม่ครบ</span>
+      </div>
+      <h3>ใบกำกับภาษีเต็มรูป (ข้อมูลผู้ซื้อไม่ครบ)</h3>
+      <div class="meta-grid">
+        <div><strong>เลขที่เอกสาร:</strong> INC-MOCK-009</div>
+        <div><strong>วันที่:</strong> 2026-12-21</div>
+        <div><strong>ผู้ขาย:</strong> บริษัท เอปไซลอน เทรดดิ้ง จำกัด (สมมติ)</div>
+        <div><strong>เลขผู้เสียภาษีผู้ขาย:</strong> 0000000000302</div>
+        <div><strong>ผู้ซื้อ:</strong> บริษัท ทิวาห์ (ไม่ระบุเลขผู้เสียภาษี)</div>
+        <div><strong>เลขผู้เสียภาษีผู้ซื้อ:</strong> ขาดข้อมูล</div>
+      </div>
+      <table class="items-tbl">
+        <thead><tr><th>รายการ</th><th style="text-align:right">จำนวนเงิน (บาท)</th></tr></thead>
+        <tbody><tr><td>อุปกรณ์จัดเก็บเอกสาร</td><td style='text-align:right'>1,200.00</td></tr></tbody>
+      </table>
+      <div class="totals">
+        <div><span>รวมเป็นเงิน (Subtotal)</span><span>1,200.00</span></div>
+        <div><span>ส่วนลด (Discount)</span><span>0.00</span></div>
+        <div><span>มูลค่าก่อน VAT (Net)</span><span>1,200.00</span></div>
+        <div><span>VAT 7% (แยกนอก)</span><span>84.00</span></div>
+        <div class="grand"><span>ยอดสุทธิ (Total)</span><span>1,284.00 บาท</span></div>
+      </div>
+      <div class="card-foot">
+        <div><strong>ชำระโดย:</strong> โอนเงินบริษัท &nbsp;|&nbsp; <strong>ปลายทางคาดหวัง:</strong> <code>C_ActionNeeded</code></div>
+        <div class="test-note"><strong>จุดประสงค์ทดสอบ:</strong> ทดสอบส่งกลุ่ม C เพื่อให้บัญชีตามขอใบกำกับภาษีฉบับแก้ไข</div>
+      </div>
+    </section>
+    <section class="receipt-card" style="border-top: 6px solid #b44318">
+      <div class="mock-watermark">MOCK / เอกสารจำลอง</div>
+      <div class="card-head">
+        <span class="rid">R10</span>
+        <span class="badge" style="background:#b44318">กลุ่ม C — เข้าข่าย 50 ทวิ (WHT)</span>
+      </div>
+      <h3>ใบแจ้งหนี้ / ใบเสร็จรับเงินค่าบริการ</h3>
+      <div class="meta-grid">
+        <div><strong>เลขที่เอกสาร:</strong> SRV-MOCK-010</div>
+        <div><strong>วันที่:</strong> 2026-12-22</div>
+        <div><strong>ผู้ขาย:</strong> สตูดิโอตัวอย่างดีไซน์ (สมมติ)</div>
+        <div><strong>เลขผู้เสียภาษีผู้ขาย:</strong> 0000000000303</div>
+        <div><strong>ผู้ซื้อ:</strong> บริษัท ทิวาห์ จำกัด (ผู้ซื้อจำลอง)</div>
+        <div><strong>เลขผู้เสียภาษีผู้ซื้อ:</strong> 0000000000999</div>
+      </div>
+      <table class="items-tbl">
+        <thead><tr><th>รายการ</th><th style="text-align:right">จำนวนเงิน (บาท)</th></tr></thead>
+        <tbody><tr><td>ค่าบริการออกแบบแบนเนอร์และสื่อโฆษณา</td><td style='text-align:right'>10,000.00</td></tr></tbody>
+      </table>
+      <div class="totals">
+        <div><span>รวมเป็นเงิน (Subtotal)</span><span>10,000.00</span></div>
+        <div><span>ส่วนลด (Discount)</span><span>0.00</span></div>
+        <div><span>มูลค่าก่อน VAT (Net)</span><span>10,000.00</span></div>
+        <div><span>ไม่มี VAT (ตรวจสอบหัก ณ ที่จ่าย 3%)</span><span>0.00</span></div>
+        <div class="grand"><span>ยอดสุทธิ (Total)</span><span>10,000.00 บาท</span></div>
+      </div>
+      <div class="card-foot">
+        <div><strong>ชำระโดย:</strong> โอนเงินบริษัท &nbsp;|&nbsp; <strong>ปลายทางคาดหวัง:</strong> <code>C_ActionNeeded</code></div>
+        <div class="test-note"><strong>จุดประสงค์ทดสอบ:</strong> ทดสอบแจ้งเตือนอีเมลโหนด 13 เพื่อตรวจสอบการออกหนังสือรับรอง 50 ทวิ</div>
+      </div>
+    </section></div>
+  </div>
+</body>
+</html>

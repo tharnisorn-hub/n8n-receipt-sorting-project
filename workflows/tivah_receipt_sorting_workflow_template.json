@@ -1,0 +1,673 @@
+{
+  "name": "[TEMPLATE] Tivah Receipt Sorting & Monthly Export",
+  "meta": {
+    "template_notice": "ไฟล์นี้เป็นแม่แบบที่สร้างใหม่จากบันทึกบทสนทนาและโครงสร้าง Google Sheets (ไม่ใช่ไฟล์ Export จาก n8n จริงของผู้ใช้)",
+    "generated_date": "2026-12-25",
+    "contains_secrets": false
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## TEMPLATE ONLY — ไม่ใช่ไฟล์ Export จริงจาก n8n\nสร้างจากบันทึกบทสนทนาและหัวคอลัมน์จริงใน Google Sheets (`TestN8N/n8n_Expense_Tracker`, 22 คอลัมน์)\n\n### จุดที่ยังไม่ยืนยัน (ต้องตรวจ/แก้ก่อนรันจริง)\n1. ผู้ให้บริการ/โมเดล AI Vision ของโหนด `02 Analyze Receipt Image`\n2. ช่องทางแจ้งเตือนจริงของโหนด `07` และ `11` (Gmail/LINE/Telegram)\n3. คอลัมน์ `unique_key` และ `group_code` ยังไม่มีในหัวตาราง Sheet จริง\n4. รหัส Folder ID ของ Google Drive (`A_FullTax_PP30`, `B_ExpenseOnly_POS`, `C_ActionNeeded`)\n5. เลขโหนดเส้นทาง Export ในบทสนทนาเคยระบุซ้อนที่เลข 13–16 จึงตั้งชื่อเป็น `E1–E4` เพื่อไม่ให้ชื่อซ้ำ\n\n**คำเตือนความปลอดภัย:** ห้ามใส่ API Key, รหัสผ่าน หรือ Token จริงลงในไฟล์นี้ก่อนอัปโหลดขึ้น GitHub Public",
+        "height": 340,
+        "width": 520,
+        "color": 3
+      },
+      "id": "bcfd63a3-e035-46c9-a729-ca6bc17efb78",
+      "name": "Sticky Note - Template Warning",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Tivah Receipt Sorting & Export Form",
+        "formDescription": "อัปโหลดใบเสร็จเพื่อคัดแยกเข้ากลุ่ม A/B/C หรือเลือกโหมด Export รายงาน Excel ประจำเดือน",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "mode",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "upload_receipt"
+                  },
+                  {
+                    "option": "export_monthly"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "receipt_file",
+              "fieldType": "file",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "expense_category",
+              "fieldType": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "payment_method",
+              "fieldType": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "fiscal_year",
+              "fieldType": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "accounting_month",
+              "fieldType": "text",
+              "requiredField": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f0082d8d-6902-456e-9370-0a8c89235021",
+      "name": "01 Receipt Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2,
+      "position": [
+        160,
+        220
+      ],
+      "notes": "โหนดรับข้อมูลเริ่มต้น (Form Trigger) รองรับไฟล์ใบเสร็จและพารามิเตอร์ Export รายเดือน",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "96f44f4c-1837-4107-8ab2-614ff6ac4f59",
+              "leftValue": "={{ $json.mode }}",
+              "rightValue": "upload_receipt",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1a1f8096-4e44-459c-8af0-2ac0a56e0358",
+      "name": "00 Route by Mode",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        380,
+        220
+      ],
+      "notes": "True = คัดแยกใบเสร็จ (02–13), False = Export Excel ประจำเดือน (E1–E4)",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://REPLACE_WITH_AI_VISION_ENDPOINT",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'REPLACE_WITH_VISION_MODEL', prompt: 'อ่านข้อมูลจากภาพใบเสร็จไทย/อังกฤษนี้และตอบกลับเป็น JSON ล้วนเท่านั้น โดยแยกข้อมูลผู้ขายและผู้ซื้อชัดเจน แปลงปี พ.ศ. เป็น ค.ศ. และคืนฟิลด์: doc_title, receipt_format (full_tax|pos_abbr|cash_bill|service_invoice), doc_no, date_raw, seller_name, seller_tax_id, buyer_name, buyer_tax_id, items_summary, subtotal, discount, net_before_vat, vat_mode (included|excluded|no_vat), vat, total, wht_candidate (true/false), issues (array)' }) }}",
+        "options": {}
+      },
+      "id": "aeee7a60-5cff-43af-8212-2d590178a04d",
+      "name": "02 Analyze Receipt Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        620,
+        100
+      ],
+      "notes": "ยังไม่ยืนยันผู้ให้บริการ/โมเดล AI Vision (ต้องใส่ URL, model, รูปแบบส่งภาพ และ API Credential ใน n8n เอง)",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// 03 Parse Receipt JSON\n// แกะข้อความ JSON ออกจากผลลัพธ์ AI Vision (รองรับกรณีโมเดลครอบ ```json ... ```)\n// หมายเหตุ: TEMPLATE — ปรับชื่อ field ตาม response format ของ AI Vision API ที่เลือกใช้จริง\nconst item = $input.first().json;\nlet rawText = \"\";\n\nif (typeof item.text === \"string\") {\n  rawText = item.text;\n} else if (item.choices && item.choices[0]?.message?.content) {\n  rawText = item.choices[0].message.content; // OpenAI / OpenRouter / DeepSeek / Qwen format\n} else if (item.candidates && item.candidates[0]?.content?.parts?.[0]?.text) {\n  rawText = item.candidates[0].content.parts[0].text; // Gemini API format\n} else {\n  rawText = JSON.stringify(item);\n}\n\nconst cleaned = rawText\n  .replace(/^\\s*```(?:json)?\\s*/i, \"\")\n  .replace(/\\s*```\\s*$/i, \"\")\n  .trim();\n\ntry {\n  const parsed = JSON.parse(cleaned);\n  return [{ json: { parse_error: false, parsed_receipt: parsed, raw_text: cleaned } }];\n} catch (err) {\n  return [{\n    json: {\n      parse_error: true,\n      parse_error_message: err.message,\n      parsed_receipt: {},\n      raw_text: cleaned\n    }\n  }];\n}"
+      },
+      "id": "26768ca3-e22d-4903-9cd9-b4957b98efa8",
+      "name": "03 Parse Receipt JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        840,
+        100
+      ],
+      "notes": "JavaScript แกะข้อความ JSON จาก AI Vision ให้เป็น Object พร้อมดัก parse_error",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// 04 Format Accounting Data\n// - แปลงวันที่ พ.ศ. -> ค.ศ. (YYYY-MM-DD)\n// - คำนวณ/ตรวจยอด VAT ตาม vat_mode (included / excluded / no_vat)\n// - คัดแยกกลุ่ม A (A_FullTax_PP30), B (B_ExpenseOnly_POS), C (C_ActionNeeded)\n// - สร้าง unique_key กันบิลซ้ำ (หมายเหตุ: สูตรexact ยังต้องยืนยันและเพิ่มคอลัมน์ใน Sheet)\n// - Output ตรงกับ 22 คอลัมน์ของไฟล์ Google Sheets: TestN8N/n8n_Expense_Tracker\n\nconst input = $input.first().json;\nconst form = $('01 Receipt Form').first().json || {};\nconst r = input.parsed_receipt || {};\n\nfunction cleanDigits(v) {\n  return String(v || \"\").replace(/\\D/g, \"\");\n}\n\nfunction toNumber(v) {\n  const n = Number(String(v ?? \"0\").replace(/,/g, \"\").trim());\n  return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;\n}\n\nfunction normalizeDate(raw) {\n  const s = String(raw || \"\").trim();\n  const m = s.match(/(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})/);\n  if (m) {\n    let year = Number(m[1]);\n    if (year >= 2400) year -= 543; // พ.ศ. -> ค.ศ.\n    return `${year}-${m[2].padStart(2, \"0\")}-${m[3].padStart(2, \"0\")}`;\n  }\n  const dmy = s.match(/(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})/);\n  if (dmy) {\n    let year = Number(dmy[3]);\n    if (year >= 2400) year -= 543;\n    return `${year}-${dmy[2].padStart(2, \"0\")}-${dmy[1].padStart(2, \"0\")}`;\n  }\n  return \"\";\n}\n\nconst date = normalizeDate(r.date_raw || r.date);\nconst fiscal_year = date ? date.slice(0, 4) : \"\";\nconst accounting_month = date ? date.slice(0, 7) : \"\";\n\nconst doc_no = String(r.doc_no || \"\").trim();\nconst seller_name = String(r.seller_name || \"\").trim();\nconst seller_tax_id = cleanDigits(r.seller_tax_id);\nconst buyer_name = String(r.buyer_name || \"\").trim();\nconst buyer_tax_id = cleanDigits(r.buyer_tax_id);\n\nconst subtotal = toNumber(r.subtotal);\nconst discount = toNumber(r.discount);\nconst vat_mode = String(r.vat_mode || \"no_vat\").toLowerCase(); // included | excluded | no_vat\nlet net_before_vat = toNumber(r.net_before_vat);\nlet vat = toNumber(r.vat);\nlet total = toNumber(r.total);\n\nconst issues = Array.isArray(r.issues) ? [...r.issues] : [];\nif (input.parse_error) issues.push(\"AI_JSON_PARSE_ERROR\");\n\n// Recalculate / sanity check\nif (vat_mode === \"included\" && total > 0 && net_before_vat === 0) {\n  net_before_vat = Math.round((total / 1.07) * 100) / 100;\n  vat = Math.round((total - net_before_vat) * 100) / 100;\n} else if (vat_mode === \"excluded\" && net_before_vat > 0 && vat === 0) {\n  vat = Math.round(net_before_vat * 0.07 * 100) / 100;\n}\n\nconst expected_total = vat_mode === \"no_vat\"\n  ? (net_before_vat || (subtotal - discount))\n  : Math.round((net_before_vat + vat) * 100) / 100;\n\nif (total > 0 && expected_total > 0 && Math.abs(total - expected_total) > 1.0) {\n  issues.push(`MATH_MISMATCH: expected=${expected_total}, printed=${total}`);\n}\nif (!date) issues.push(\"MISSING_DATE\");\nif (r.wht_candidate === true) issues.push(\"CHECK_WHT_50_TAWI\");\n\n// Classify Group A / B / C\nconst receipt_format = String(r.receipt_format || \"unknown\").toLowerCase(); // full_tax | pos_abbr | cash_bill | service_invoice\nconst hasFullTaxIds = seller_tax_id.length === 13 && buyer_tax_id.length === 13;\n\nlet group_code = \"B\";\nlet target_folder_name = \"B_ExpenseOnly_POS\";\nlet vat_claim_status = \"No VAT / Non-claimable\";\n\nif (issues.length > 0) {\n  group_code = \"C\";\n  target_folder_name = \"C_ActionNeeded\";\n  vat_claim_status = \"Action Needed\";\n} else if (receipt_format === \"full_tax\" && hasFullTaxIds && vat > 0) {\n  group_code = \"A\";\n  target_folder_name = \"A_FullTax_PP30\";\n  vat_claim_status = \"Claimable (PP30)\";\n} else if (receipt_format === \"full_tax\" && (!hasFullTaxIds || vat === 0)) {\n  group_code = \"C\";\n  target_folder_name = \"C_ActionNeeded\";\n  vat_claim_status = \"Incomplete Full Tax Invoice\";\n  issues.push(\"INCOMPLETE_TAX_IDS_OR_VAT\");\n}\n\n// Unique key (Tax ID + Doc No per conversation; fallback date+total if missing doc_no)\nconst unique_key = doc_no\n  ? `${seller_tax_id || \"NOID\"}_${doc_no.toUpperCase()}`\n  : `${seller_tax_id || \"NOID\"}_${date || \"NODATE\"}_${total}`;\n\nconst safeSeller = (seller_name || \"UnknownSeller\").replace(/[^a-zA-Z0-9ก-๙_-]+/g, \"_\").slice(0, 30);\nconst safeDoc = (doc_no || \"NODOC\").replace(/[^a-zA-Z0-9_-]+/g, \"_\");\nconst drive_filename = `${date || \"UNDATED\"}_Group${group_code}_${safeSeller}_${safeDoc}.png`;\n\nreturn [{\n  json: {\n    // 22 exact columns matching TestN8N/n8n_Expense_Tracker\n    fiscal_year,\n    accounting_month,\n    date,\n    doc_no,\n    receipt_format,\n    doc_title: String(r.doc_title || \"\"),\n    seller_name,\n    seller_tax_id,\n    buyer_name,\n    buyer_tax_id,\n    expense_category: String(form.expense_category || r.expense_category || \"\"),\n    items_summary: String(r.items_summary || \"\"),\n    subtotal,\n    discount,\n    net_before_vat,\n    vat_mode,\n    vat,\n    total,\n    payment_method: String(form.payment_method || r.payment_method || \"\"),\n    vat_claim_status,\n    notes: issues.join(\" | \"),\n    recorded_at: new Date().toISOString(),\n    // Extra helper fields (NOTE: unique_key & group_code not yet in Sheet header!)\n    unique_key,\n    group_code,\n    target_folder_name,\n    drive_filename,\n    needs_action: group_code === \"C\"\n  }\n}];"
+      },
+      "id": "c11ffd48-348b-45a5-a9a4-64ce04bb55d8",
+      "name": "04 Format Accounting Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1060,
+        100
+      ],
+      "notes": "แปลง พ.ศ.->ค.ศ., ตรวจ VAT, แยกกลุ่ม A/B/C, สร้าง unique_key และเตรียม 22 คอลัมน์ให้ตรง Sheet",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Expenses",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "unique_key",
+              "lookupValue": "={{ $json.unique_key }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c99a9497-5057-43a2-ac70-b50bace2f367",
+      "name": "05 Check Duplicate Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1280,
+        100
+      ],
+      "alwaysOutputData": true,
+      "notes": "ค้นหา unique_key ใน Google Sheets (ต้องเพิ่มคอลัมน์ unique_key ใน Sheet จริงก่อนใช้งาน!)",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "bb01320e-172b-4c29-8b91-e36252fac6a9",
+              "leftValue": "={{ $json.unique_key }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c052e7ad-058e-4135-99c8-c463dc4f7abe",
+      "name": "06 Route Duplicate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        100
+      ],
+      "notes": "True = พบบิลซ้ำ (ไปโหนด 07), False = บิลใหม่ (ไปโหนด 08)",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "sendTo": "REPLACE_WITH_ACCOUNTING_EMAIL",
+        "subject": "=แจ้งเตือนบิลซ้ำ: {{ $('04 Format Accounting Data').first().json.doc_no }}",
+        "message": "=พบใบเสร็จซ้ำในระบบ unique_key={{ $('04 Format Accounting Data').first().json.unique_key }} จากผู้ขาย {{ $('04 Format Accounting Data').first().json.seller_name }}",
+        "options": {}
+      },
+      "id": "1c719f10-1075-4875-b472-ab55265a6a8d",
+      "name": "07 Send Duplicate Alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1740,
+        -60
+      ],
+      "notes": "ตัวอย่างแจ้งเตือนด้วย Gmail (ช่องทางจริงยังไม่ยืนยันว่าใช้ Gmail / LINE / Telegram)",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// 08 Prepare Drive File\n// ดึงไฟล์ binary ต้นฉบับจากโหนด 01 Receipt Form แล้วตั้งชื่อไฟล์มาตรฐานก่อนอัปโหลดลง Google Drive\nconst formItem = $('01 Receipt Form').first();\nconst meta = $('04 Format Accounting Data').first().json;\n\nconst binaryKeys = Object.keys(formItem.binary || {});\nif (binaryKeys.length === 0) {\n  throw new Error(\"ไม่พบไฟล์รูปใบเสร็จในโหนด 01 Receipt Form\");\n}\n\nconst sourceKey = binaryKeys[0];\nconst fileObj = { ...formItem.binary[sourceKey] };\nconst origExt = (fileObj.fileName || \"\").includes(\".\")\n  ? fileObj.fileName.split(\".\").pop()\n  : \"png\";\n\nfileObj.fileName = meta.drive_filename.replace(/\\.png$/i, `.${origExt}`);\n\nreturn [{\n  json: meta,\n  binary: {\n    data: fileObj\n  }\n}];"
+      },
+      "id": "4e9d1292-2956-40e3-a9f6-06c291ba2486",
+      "name": "08 Prepare Drive File",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1740,
+        180
+      ],
+      "notes": "ดึงไฟล์ binary จากโหนด 01 มาเปลี่ยนชื่อตามมาตรฐาน drive_filename",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "name": "={{ $json.drive_filename }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.group_code === 'A' ? 'REPLACE_FOLDER_ID_A_FullTax_PP30' : ($json.group_code === 'B' ? 'REPLACE_FOLDER_ID_B_ExpenseOnly_POS' : 'REPLACE_FOLDER_ID_C_ActionNeeded') }}"
+        },
+        "options": {}
+      },
+      "id": "5480b54b-678b-415f-9c34-3187dd5a6b88",
+      "name": "09 Upload Receipt to Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1960,
+        180
+      ],
+      "notes": "อัปโหลดแยกโฟลเดอร์ A_FullTax_PP30 / B_ExpenseOnly_POS / C_ActionNeeded (ต้องใส่ Folder ID จริง)",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Expenses",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "714e767c-9812-4186-bd85-65e242e71b47",
+      "name": "10 Save Expense Row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2180,
+        180
+      ],
+      "notes": "บันทึก 22 คอลัมน์ลงแท็บ Expenses (แนะนำเปลี่ยนเป็น Map Each Column Manually เพื่อไม่ให้คอลัมน์ extra ปะปน)",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "sendTo": "REPLACE_WITH_ACCOUNTING_EMAIL",
+        "subject": "=บันทึกใบเสร็จสำเร็จ [กลุ่ม {{ $('04 Format Accounting Data').first().json.group_code }}] {{ $('04 Format Accounting Data').first().json.doc_no }}",
+        "message": "=บันทึกไฟล์ {{ $('04 Format Accounting Data').first().json.drive_filename }} เข้าโฟลเดอร์ {{ $('04 Format Accounting Data').first().json.target_folder_name }} เรียบร้อย ยอดรวม {{ $('04 Format Accounting Data').first().json.total }} บาท",
+        "options": {}
+      },
+      "id": "e09c22c4-d692-4690-b51c-d22d4b8426d9",
+      "name": "11 Send Success Alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2400,
+        180
+      ],
+      "notes": "แจ้งเตือนบันทึกสำเร็จ (ช่องทางจริงยังไม่ยืนยัน)",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "5d877138-3b98-4f03-beba-e8b357c127d4",
+              "leftValue": "={{ $('04 Format Accounting Data').first().json.group_code }}",
+              "rightValue": "C",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b3834ea3-4a06-4221-b941-df8e07ce07d3",
+      "name": "12 Route Action Needed",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2620,
+        180
+      ],
+      "notes": "คัดกรองเฉพาะกลุ่ม C เพื่อแจ้งฝ่ายบัญชีตรวจสอบ/ออก 50 ทวิ",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "sendTo": "REPLACE_WITH_ACCOUNTING_EMAIL",
+        "subject": "=[ต้องติดตามแก้ไข - กลุ่ม C] {{ $('04 Format Accounting Data').first().json.seller_name }}",
+        "message": "=พบรายการต้องตรวจสอบ: {{ $('04 Format Accounting Data').first().json.notes }}\nไฟล์: {{ $('04 Format Accounting Data').first().json.drive_filename }}\nยอดรวม: {{ $('04 Format Accounting Data').first().json.total }} บาท",
+        "options": {}
+      },
+      "id": "e56b1373-0362-459f-aa0c-ec8623e5e178",
+      "name": "13 Email Action Needed Alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2860,
+        120
+      ],
+      "notes": "ส่งอีเมลเตือนฝ่ายบัญชีสำหรับบิลกลุ่ม C (เช่น ข้อมูลไม่ครบ, ยอดไม่ตรง, หรือเข้าข่าย 50 ทวิ)",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Expenses",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "8f278ebe-8dec-4071-a6df-14d65c573bf9",
+      "name": "E1 Get Monthly Rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        620,
+        420
+      ],
+      "notes": "เส้นทาง Export Excel ประจำเดือน (False branch) — ดึงข้อมูลทั้งหมดจากแท็บ Expenses",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// E2 Filter and Sort Rows (Monthly Excel Export)\n// กรองข้อมูลจาก Google Sheets ตาม fiscal_year และ accounting_month แล้วเรียงตามวันที่และเลขที่เอกสาร\nconst form = $('01 Receipt Form').first().json || {};\nconst targetYear = String(form.fiscal_year || \"\").trim();\nconst targetMonth = String(form.accounting_month || \"\").trim(); // เช่น 2026-12\n\nconst rows = $input.all().map(i => i.json);\nconst filtered = rows\n  .filter(row => {\n    const matchYear = !targetYear || String(row.fiscal_year || \"\") === targetYear;\n    const matchMonth = !targetMonth || String(row.accounting_month || \"\") === targetMonth;\n    return matchYear && matchMonth;\n  })\n  .sort((a, b) => {\n    const da = String(a.date || \"\");\n    const db = String(b.date || \"\");\n    if (da !== db) return da.localeCompare(db);\n    return String(a.doc_no || \"\").localeCompare(String(b.doc_no || \"\"));\n  });\n\nreturn filtered.map(r => ({ json: r }));"
+      },
+      "id": "e46addb9-a82a-4f13-a1c7-7a742cb0855d",
+      "name": "E2 Filter and Sort Rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        840,
+        420
+      ],
+      "notes": "กรองตาม fiscal_year / accounting_month และเรียงลำดับตาม date, doc_no",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {
+          "fileName": "=Tivah_Expenses_{{ $('01 Receipt Form').first().json.accounting_month || 'ALL' }}.xlsx"
+        }
+      },
+      "id": "8ef61f63-a814-4865-93ef-0e1dd6813694",
+      "name": "E3 Convert to XLSX",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1060,
+        420
+      ],
+      "notes": "แปลงข้อมูลที่กรองแล้วเป็นไฟล์ Excel (.xlsx)",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "sendTo": "REPLACE_WITH_ACCOUNTING_EMAIL",
+        "subject": "=รายงานค่าใช้จ่ายประจำเดือน {{ $('01 Receipt Form').first().json.accounting_month || 'ALL' }}",
+        "message": "แนบไฟล์รายงานค่าใช้จ่ายประจำเดือน (.xlsx) สำหรับฝ่ายบัญชี",
+        "options": {
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "data"
+              }
+            ]
+          }
+        }
+      },
+      "id": "7351d384-2c19-4e86-9cf5-2b289982cfc1",
+      "name": "E4 Send Monthly Report Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1280,
+        420
+      ],
+      "notes": "ส่งไฟล์ .xlsx แนบไปทาง Gmail",
+      "notesInFlow": true
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "01 Receipt Form": {
+      "main": [
+        [
+          {
+            "node": "00 Route by Mode",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "00 Route by Mode": {
+      "main": [
+        [
+          {
+            "node": "02 Analyze Receipt Image",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "E1 Get Monthly Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02 Analyze Receipt Image": {
+      "main": [
+        [
+          {
+            "node": "03 Parse Receipt JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "03 Parse Receipt JSON": {
+      "main": [
+        [
+          {
+            "node": "04 Format Accounting Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "04 Format Accounting Data": {
+      "main": [
+        [
+          {
+            "node": "05 Check Duplicate Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "05 Check Duplicate Sheet": {
+      "main": [
+        [
+          {
+            "node": "06 Route Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "06 Route Duplicate": {
+      "main": [
+        [
+          {
+            "node": "07 Send Duplicate Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "08 Prepare Drive File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "08 Prepare Drive File": {
+      "main": [
+        [
+          {
+            "node": "09 Upload Receipt to Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "09 Upload Receipt to Drive": {
+      "main": [
+        [
+          {
+            "node": "10 Save Expense Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10 Save Expense Row": {
+      "main": [
+        [
+          {
+            "node": "11 Send Success Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11 Send Success Alert": {
+      "main": [
+        [
+          {
+            "node": "12 Route Action Needed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "12 Route Action Needed": {
+      "main": [
+        [
+          {
+            "node": "13 Email Action Needed Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "E1 Get Monthly Rows": {
+      "main": [
+        [
+          {
+            "node": "E2 Filter and Sort Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E2 Filter and Sort Rows": {
+      "main": [
+        [
+          {
+            "node": "E3 Convert to XLSX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E3 Convert to XLSX": {
+      "main": [
+        [
+          {
+            "node": "E4 Send Monthly Report Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}
